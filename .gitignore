@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+# runtime data lives in ~/.jandi (creds/token/directory/messages) — never in the repo
+.jandi/
