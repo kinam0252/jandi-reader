@@ -1,86 +1,34 @@
 # jandi-reader
 
-Read your own [JANDI (잔디)](https://www.jandi.com/) chat history from the command line —
-or let an AI coding agent (Claude Code, etc.) do it for you. **Read-only**: it never sends
-messages.
+JANDI(잔디) 대화를 **Claude가 읽게** 해주는 도구. 읽기 전용(메시지 전송 안 함).
+로그인만 하면 내가 속한 팀·방·멤버를 **자동으로 발견**한다.
 
-JANDI has no official read API, so this replicates the internal endpoints the web client
-uses. Nothing is hardcoded to any workspace: you provide your login, and the tool
-**discovers your teams, rooms, and members automatically**.
+> ⚠️ 비공식. JANDI 내부 웹 API를 사용하므로 예고 없이 바뀔 수 있음. 본인 계정·본인 책임.
+> Toss Lab / JANDI와 무관.
 
-> ⚠️ Unofficial. Uses JANDI's internal web API, which can change without notice. Use with
-> your own account, at your own risk. Not affiliated with Toss Lab / JANDI.
+## 사용법 — Claude Code에 붙여넣기
 
-## What it does
+Claude Code(또는 Claude 에이전트)를 열고 아래를 그대로 붙여넣으세요.
+**이메일·비밀번호만 본인 것으로 바꾸면 끝.**
 
-1. **Login** — email + password → short-lived token (cached, auto-refreshed).
-2. **Discover** — lists every team you belong to, and each team's channels, group chats,
-   DMs, and members (id → name). Saved to `~/.jandi/directory.json`.
-3. **Fetch** — pull a room's recent messages by name (exact or substring) or by id, over a
-   date range, rendered as readable text with real author names.
+```
+아래 잔디 리더를 설치하고 내 잔디 대화를 읽어줘: https://github.com/kinam0252/jandi-reader
 
-## Install
-
-Drop the folder anywhere. As a Claude Code skill, place it at
-`~/.claude/skills/jandi-messages/` and the agent picks it up via `SKILL.md`. For plain CLI
-use, just run the scripts in `scripts/`. Requires Python 3.8+ (standard library only).
-
-## Setup (once)
-
-Provide **only your JANDI login** — no workspace/team/room configuration needed:
-
-```bash
-mkdir -p ~/.jandi && chmod 700 ~/.jandi
-printf '{"username":"%s","password":"%s"}' 'you@example.com' 'YOUR_PASSWORD' > ~/.jandi/creds.json
-chmod 600 ~/.jandi/creds.json
+1. 이 레포를 ~/.claude/skills/jandi-messages 에 clone 해줘 (안의 SKILL.md가 사용법이야).
+2. ~/.jandi/creds.json 을 만들어 아래 내용 저장하고 chmod 600 해줘:
+   {"username":"내이메일@example.com","password":"내비밀번호"}
+3. scripts/jandi_discover.py 로 내 팀·방 목록을 보여줘.
+   그다음 원하는 방은 scripts/jandi_fetch.py --room "<방이름>" --days 3 으로 읽어줘.
 ```
 
-- Accounts that sign in **only via SSO** (Google, etc.) may have password login disabled —
-  this tool needs a native JANDI password login.
-- Paths are configurable via `JANDI_HOME` (default `~/.jandi`) and `JANDI_CREDS`.
+한 번 설치하면, 다음부터는 그냥 이렇게 말하면 됩니다:
 
-### Security
+> "잔디 <방이름> 최근 대화 요약해줘"  ·  "잔디 방 목록 보여줘"
 
-Your password is stored in **plaintext** at `~/.jandi/creds.json` (mode 600). On a shared
-machine, prefer a dedicated password. The cached token lives at `~/.jandi/token`. Neither
-file is part of this repo (see `.gitignore`).
+## 주의
 
-## Usage
-
-```bash
-# 1) discover your workspace (run once, or again when rooms change)
-python3 scripts/jandi_discover.py
-
-# 2) read a room's recent messages
-python3 scripts/jandi_fetch.py --room "잡담" --days 3
-python3 scripts/jandi_fetch.py --room-id <ROOM_ID> --team-id <TEAM_ID> --since 2026-07-01
-```
-
-`jandi_discover.py` prints a per-team summary of your channels/group chats. `jandi_fetch.py`
-resolves the room name (exact match wins; otherwise substring — ambiguous keywords list
-candidates so you can pick a `--room-id`) and writes
-`~/.jandi/messages/<label>_<YYYYMMDD>.txt`.
-
-## Files
-
-| File | Role |
-|---|---|
-| `scripts/jandi_api.py` | login, token cache/refresh, authenticated GET |
-| `scripts/jandi_discover.py` | discover teams / rooms / members → `directory.json` |
-| `scripts/jandi_fetch.py` | fetch a room's messages by name/id + date range |
-| `SKILL.md` | instructions for an AI agent (Claude Code skill) |
-
-## Internal endpoints (for reference)
-
-Reverse-engineered from the JANDI web client bundle, all on `https://i1.jandi.com/`:
-
-| Purpose | Endpoint (Accept version) |
-|---|---|
-| Login | `POST inner-api/token` |
-| Teams you belong to | `GET account-api/v1/me` (v1) → `memberships` |
-| Team members | `GET start-api/v4/teams/{team}` (v4) → `members` |
-| Rooms | `GET start-api/v4/teams/{team}/rooms` (v4) → `topics`/`groupChats`/`chats` |
-| Messages | `GET message-api/v2/teams/{team}/rooms/{room}/messages?count=&linkId=` (v2) |
+- 비밀번호가 `~/.jandi/creds.json`에 **평문**으로 저장됩니다(권한 600). 공유 머신이면 전용 비번 권장.
+- **SSO(구글 등) 전용 계정은 안 됩니다** — JANDI 자체 비번 로그인이 되는 계정이어야 합니다.
 
 ## License
 
